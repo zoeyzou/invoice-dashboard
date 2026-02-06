@@ -11,10 +11,13 @@ export function useInvoices() {
 }
 
 /**
- * Hook to fetch invoice by ID
+ * Hook to fetch invoice by ID.
+ * Skips the query when id is empty to avoid invalid getById requests.
  */
 export function useInvoice(id: string) {
-  return api.invoice.getById.useQuery(id);
+  return api.invoice.getById.useQuery(id, {
+    enabled: !!id?.trim(),
+  });
 }
 
 /**
