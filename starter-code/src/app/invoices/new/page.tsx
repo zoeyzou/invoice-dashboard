@@ -1,4 +1,4 @@
-import { InvoiceForm } from "~/modules/invoices/presentation/components/InvoiceForm";
+import { InvoiceForm } from "~/domains/invoice/ui/components/InvoiceForm";
 
 export default function NewInvoicePage() {
   return (

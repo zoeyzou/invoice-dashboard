@@ -1,11 +1,11 @@
-import "~/styles/globals.css";
+import "~/shared/styles/globals.css";
 
 import { type Metadata } from "next";
 import { Geist } from "next/font/google";
 
-import { TRPCReactProvider } from "~/trpc/react";
-import { ThemeScript } from "~/modules/_shared/presentation/components/ThemeScript";
-import { SideNav } from "~/modules/_shared/presentation/components/SideNav";
+import { TRPCReactProvider } from "~/shared/api/trpc-client/react";
+import { ThemeScript } from "~/shared/ui/components/ThemeScript";
+import { SideNav } from "~/shared/ui/components/SideNav";
 
 export const metadata: Metadata = {
   title: "Invoice App - Veo Technologies",

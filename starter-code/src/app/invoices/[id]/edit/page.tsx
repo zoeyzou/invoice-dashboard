@@ -1,6 +1,6 @@
-import type { Invoice } from "~/modules/invoices/domain/entities/invoice";
-import { InvoiceForm } from "~/modules/invoices/presentation/components/InvoiceForm";
-import { api } from "~/trpc/server";
+import type { Invoice } from "~/domains/invoice/ui/types";
+import { InvoiceForm } from "~/domains/invoice/ui/components/InvoiceForm";
+import { api } from "~/shared/api/trpc-client/server";
 
 export default async function EditInvoicePage({
   params,

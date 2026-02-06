@@ -1,4 +1,4 @@
-import { InvoiceDetail } from "~/modules/invoices/presentation/components/InvoiceDetail";
+import { InvoiceDetail } from "~/domains/invoice/ui/components/InvoiceDetail";
 
 export default async function InvoiceDetailPage({
   params,
