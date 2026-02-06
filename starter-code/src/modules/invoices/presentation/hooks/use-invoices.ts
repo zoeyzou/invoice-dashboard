@@ -26,9 +26,18 @@ export function useInvoicesByStatus(status: "draft" | "pending" | "paid") {
  */
 export function useCreateInvoice() {
   const utils = api.useUtils();
+  const { saveToLocalStorage, isClient } = useLocalStoragePersistence();
+
   return api.invoice.create.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       utils.invoice.getAll.invalidate();
+      if (isClient) {
+        // Update localStorage with new invoice
+        const cached = utils.invoice.getAll.getData();
+        if (cached) {
+          saveToLocalStorage(INVOICES_STORAGE_KEY, [...cached, data]);
+        }
+      }
     },
   });
 }
@@ -38,10 +47,20 @@ export function useCreateInvoice() {
  */
 export function useUpdateInvoice() {
   const utils = api.useUtils();
+  const { saveToLocalStorage, isClient } = useLocalStoragePersistence();
+
   return api.invoice.update.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       utils.invoice.getAll.invalidate();
       utils.invoice.getById.invalidate();
+      if (isClient) {
+        // Update localStorage with updated invoice
+        const cached = utils.invoice.getAll.getData();
+        if (cached) {
+          const updated = cached.map((inv) => (inv.id === data.id ? data : inv));
+          saveToLocalStorage(INVOICES_STORAGE_KEY, updated);
+        }
+      }
     },
   });
 }
@@ -51,9 +70,19 @@ export function useUpdateInvoice() {
  */
 export function useDeleteInvoice() {
   const utils = api.useUtils();
+  const { saveToLocalStorage, isClient } = useLocalStoragePersistence();
+
   return api.invoice.delete.useMutation({
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       utils.invoice.getAll.invalidate();
+      if (isClient) {
+        // Remove from localStorage
+        const cached = utils.invoice.getAll.getData();
+        if (cached) {
+          const filtered = cached.filter((inv) => inv.id !== variables);
+          saveToLocalStorage(INVOICES_STORAGE_KEY, filtered);
+        }
+      }
     },
   });
 }
@@ -63,10 +92,20 @@ export function useDeleteInvoice() {
  */
 export function useMarkAsPaid() {
   const utils = api.useUtils();
+  const { saveToLocalStorage, isClient } = useLocalStoragePersistence();
+
   return api.invoice.markAsPaid.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
       utils.invoice.getAll.invalidate();
       utils.invoice.getById.invalidate();
+      if (isClient) {
+        // Update localStorage with paid invoice
+        const cached = utils.invoice.getAll.getData();
+        if (cached) {
+          const updated = cached.map((inv) => (inv.id === data.id ? data : inv));
+          saveToLocalStorage(INVOICES_STORAGE_KEY, updated);
+        }
+      }
     },
   });
 }
