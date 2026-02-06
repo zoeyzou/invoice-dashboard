@@ -1,3 +1,4 @@
+import type { Invoice } from "~/modules/invoices/domain/entities/invoice";
 import { InvoiceForm } from "~/modules/invoices/presentation/components/InvoiceForm";
 import { api } from "~/trpc/server";
 
@@ -21,7 +22,7 @@ export default async function EditInvoicePage({
     <div className="space-y-6">
       <h1 className="text-4xl font-bold">Edit Invoice</h1>
       <InvoiceForm
-        invoice={invoice as import("~/modules/invoices/domain/entities/invoice").Invoice}
+        invoice={invoice as Invoice}
         mode="edit"
       />
     </div>
