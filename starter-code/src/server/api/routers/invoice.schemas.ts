@@ -17,17 +17,75 @@ export const invoiceItemSchema = z.object({
   price: z.number().nonnegative("Price cannot be negative"),
 });
 
-export const createInvoiceSchema = z.object({
-  createdAt: z.string().optional(),
-  description: z.string().min(1, "Description is required"),
-  paymentTerms: z.number().int().positive("Payment terms must be greater than 0"),
-  clientName: z.string().min(1, "Client name is required"),
-  clientEmail: z.string().email("Invalid email address"),
-  senderAddress: addressSchema,
-  clientAddress: addressSchema,
-  items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
-  status: z.enum(["draft", "pending"]).optional().default("draft"),
-});
+export const createInvoiceSchema = z
+  .object({
+    createdAt: z.string().optional(),
+    description: z.string().optional(),
+    paymentTerms: z.number().int().nonnegative().optional(),
+    clientName: z.string().optional(),
+    clientEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
+    senderAddress: z
+      .object({
+        street: z.string().optional(),
+        city: z.string().optional(),
+        postCode: z.string().optional(),
+        country: z.string().optional(),
+      })
+      .optional(),
+    clientAddress: z
+      .object({
+        street: z.string().optional(),
+        city: z.string().optional(),
+        postCode: z.string().optional(),
+        country: z.string().optional(),
+      })
+      .optional(),
+    items: z
+      .array(
+        z.object({
+          name: z.string().optional(),
+          quantity: z.number().int().nonnegative().optional(),
+          price: z.number().nonnegative().optional(),
+        })
+      )
+      .optional(),
+    status: z.enum(["draft", "pending"]).optional().default("draft"),
+  })
+  .refine(
+    (data) => {
+      // If status is pending, all fields are required
+      if (data.status === "pending") {
+        return (
+          data.description &&
+          data.description.length > 0 &&
+          data.paymentTerms &&
+          data.paymentTerms > 0 &&
+          data.clientName &&
+          data.clientName.length > 0 &&
+          data.clientEmail &&
+          data.clientEmail.length > 0 &&
+          data.senderAddress?.street &&
+          data.senderAddress?.city &&
+          data.senderAddress?.postCode &&
+          data.senderAddress?.country &&
+          data.clientAddress?.street &&
+          data.clientAddress?.city &&
+          data.clientAddress?.postCode &&
+          data.clientAddress?.country &&
+          data.items &&
+          data.items.length > 0 &&
+          data.items.every(
+            (item) => item.name && item.quantity && item.quantity > 0 && item.price !== undefined
+          )
+        );
+      }
+      // Drafts can have empty fields
+      return true;
+    },
+    {
+      message: "All fields are required when creating a pending invoice",
+    }
+  );
 
 export const updateInvoiceSchema = createInvoiceSchema.extend({
   id: z.string().regex(/^[A-Z]{2}\d{4}$/, "Invalid invoice ID format"),

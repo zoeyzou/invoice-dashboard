@@ -79,46 +79,54 @@ export const invoiceRouter = createTRPCRouter({
     // Generate invoice ID
     const id = await idGenerator.generate();
 
-    // Parse dates
-    const createdAt = input.createdAt
-      ? new Date(input.createdAt)
-      : new Date();
-    const paymentDue = InvoiceCalculatorService.calculatePaymentDue(
-      createdAt,
-      input.paymentTerms
-    );
-
-    // Create value objects
-    const senderAddress = new Address(
-      input.senderAddress.street,
-      input.senderAddress.city,
-      input.senderAddress.postCode,
-      input.senderAddress.country
-    );
-
-    const clientAddress = new Address(
-      input.clientAddress.street,
-      input.clientAddress.city,
-      input.clientAddress.postCode,
-      input.clientAddress.country
-    );
-
-    const items = input.items.map(
-      (item) => new InvoiceItem(item.name, item.quantity, item.price)
-    );
-
     // Determine status
     const status = input.status ?? "draft";
+
+    // For drafts, provide defaults for empty fields
+    const description = input.description || "";
+    const paymentTerms = input.paymentTerms || 30;
+    const clientName = input.clientName || "";
+    const clientEmail = input.clientEmail || "";
+    const senderAddress = new Address(
+      input.senderAddress?.street || "",
+      input.senderAddress?.city || "",
+      input.senderAddress?.postCode || "",
+      input.senderAddress?.country || ""
+    );
+    const clientAddress = new Address(
+      input.clientAddress?.street || "",
+      input.clientAddress?.city || "",
+      input.clientAddress?.postCode || "",
+      input.clientAddress?.country || ""
+    );
+    const items =
+      input.items && input.items.length > 0
+        ? input.items.map(
+            (item) =>
+              new InvoiceItem(
+                item.name || "",
+                item.quantity || 0,
+                item.price || 0
+              )
+          )
+        : [new InvoiceItem("", 0, 0)];
+
+    // Parse dates
+    const createdAt = input.createdAt ? new Date(input.createdAt) : new Date();
+    const paymentDue = InvoiceCalculatorService.calculatePaymentDue(
+      createdAt,
+      paymentTerms
+    );
 
     // Create invoice entity
     const invoice = new Invoice(
       id,
       createdAt,
       paymentDue,
-      input.description,
-      input.paymentTerms,
-      input.clientName,
-      input.clientEmail,
+      description,
+      paymentTerms,
+      clientName,
+      clientEmail,
       status,
       senderAddress,
       clientAddress,

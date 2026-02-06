@@ -24,31 +24,53 @@ import {
 import { useCreateInvoice, useUpdateInvoice } from "../hooks/use-invoices";
 import type { Invoice } from "~/modules/invoices/domain/entities/invoice";
 
-const addressSchema = z.object({
-  street: z.string().min(1, "Street address is required"),
-  city: z.string().min(1, "City is required"),
-  postCode: z.string().min(1, "Post code is required"),
-  country: z.string().min(1, "Country is required"),
-});
+const createAddressSchema = (required: boolean) =>
+  required
+    ? z.object({
+        street: z.string().min(1, "Street address is required"),
+        city: z.string().min(1, "City is required"),
+        postCode: z.string().min(1, "Post code is required"),
+        country: z.string().min(1, "Country is required"),
+      })
+    : z.object({
+        street: z.string().optional(),
+        city: z.string().optional(),
+        postCode: z.string().optional(),
+        country: z.string().optional(),
+      });
 
-const invoiceItemSchema = z.object({
-  name: z.string().min(1, "Item name is required"),
-  quantity: z.number().int().positive("Quantity must be greater than 0"),
-  price: z.number().nonnegative("Price cannot be negative"),
-});
+const createInvoiceItemSchema = (required: boolean) =>
+  required
+    ? z.object({
+        name: z.string().min(1, "Item name is required"),
+        quantity: z.number().int().positive("Quantity must be greater than 0"),
+        price: z.number().nonnegative("Price cannot be negative"),
+      })
+    : z.object({
+        name: z.string().optional(),
+        quantity: z.number().int().nonnegative().optional(),
+        price: z.number().nonnegative().optional(),
+      });
 
-const invoiceFormSchema = z.object({
-  createdAt: z.string().optional(),
-  description: z.string().min(1, "Description is required"),
-  paymentTerms: z.number().int().positive("Payment terms must be greater than 0"),
-  clientName: z.string().min(1, "Client name is required"),
-  clientEmail: z.string().email("Invalid email address"),
-  senderAddress: addressSchema,
-  clientAddress: addressSchema,
-  items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
-});
+const createInvoiceFormSchema = (isDraft: boolean) =>
+  z.object({
+    createdAt: z.string().optional(),
+    description: isDraft ? z.string().optional() : z.string().min(1, "Description is required"),
+    paymentTerms: isDraft
+      ? z.number().int().nonnegative().optional()
+      : z.number().int().positive("Payment terms must be greater than 0"),
+    clientName: isDraft ? z.string().optional() : z.string().min(1, "Client name is required"),
+    clientEmail: isDraft
+      ? z.string().email("Invalid email address").optional().or(z.literal(""))
+      : z.string().email("Invalid email address"),
+    senderAddress: createAddressSchema(!isDraft),
+    clientAddress: createAddressSchema(!isDraft),
+    items: isDraft
+      ? z.array(createInvoiceItemSchema(false)).optional()
+      : z.array(createInvoiceItemSchema(true)).min(1, "At least one item is required"),
+  });
 
-type InvoiceFormData = z.infer<typeof invoiceFormSchema>;
+type InvoiceFormData = z.infer<ReturnType<typeof createInvoiceFormSchema>>;
 
 interface InvoiceFormProps {
   invoice?: Invoice;
@@ -62,7 +84,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
   const [isDraft, setIsDraft] = useState(false);
 
   const form = useForm<InvoiceFormData>({
-    resolver: zodResolver(invoiceFormSchema),
+    resolver: zodResolver(createInvoiceFormSchema(isDraft)),
     defaultValues: invoice
       ? {
           createdAt: invoice.createdAt,
@@ -98,15 +120,46 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
 
   const onSubmit = async (data: InvoiceFormData) => {
     try {
+      // For draft mode, provide defaults for empty fields
+      const submitData = isDraft
+        ? {
+            ...data,
+            description: data.description || "",
+            paymentTerms: data.paymentTerms || 30,
+            clientName: data.clientName || "",
+            clientEmail: data.clientEmail || "",
+            senderAddress: {
+              street: data.senderAddress?.street || "",
+              city: data.senderAddress?.city || "",
+              postCode: data.senderAddress?.postCode || "",
+              country: data.senderAddress?.country || "",
+            },
+            clientAddress: {
+              street: data.clientAddress?.street || "",
+              city: data.clientAddress?.city || "",
+              postCode: data.clientAddress?.postCode || "",
+              country: data.clientAddress?.country || "",
+            },
+            items:
+              data.items && data.items.length > 0
+                ? data.items.map((item) => ({
+                    name: item.name || "",
+                    quantity: item.quantity || 0,
+                    price: item.price || 0,
+                  }))
+                : [{ name: "", quantity: 0, price: 0 }],
+          }
+        : data;
+
       if (mode === "create") {
         await createInvoice.mutateAsync({
-          ...data,
+          ...submitData,
           status: isDraft ? "draft" : "pending",
         });
       } else if (invoice) {
         await updateInvoice.mutateAsync({
           id: invoice.id,
-          ...data,
+          ...submitData,
           status: invoice.status === "draft" ? "pending" : invoice.status,
         });
       }
