@@ -21,8 +21,10 @@
     "start": "next start",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest --coverage",
-    "typecheck": "tsc --noEmit"
+"test:coverage": "vitest --coverage",
+"test:e2e": "playwright test",
+"test:e2e:ui": "playwright test --ui",
+"typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.2",
@@ -75,8 +77,9 @@
     "@testing-library/react": "^16.1.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@vitejs/plugin-react": "^4.3.4",
-    "jsdom": "^25.0.1",
-    "vitest": "^2.1.8"
+"jsdom": "^25.0.1",
+"vitest": "^2.1.8",
+"@playwright/test": "^1.49.0"
   },
   "ct3aMetadata": {
     "initVersion": "7.40.0"
