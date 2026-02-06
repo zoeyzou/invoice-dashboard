@@ -5,27 +5,42 @@ This document provides guidelines for AI agents working on this codebase.
 ## Project Overview
 
 This is a fullstack invoice management application built with:
-- **T3 Stack**: Next.js 14+ (App Router), tRPC, Prisma
-- **Architecture**: Screaming Architecture (frontend) + DDD (backend)
+- **T3 Stack**: Next.js 15+ (App Router), tRPC, Prisma
+- **Architecture**: Domain-Driven Design (DDD) + Feature-first / Screaming Architecture
 - **Methodology**: Test-Driven Development (TDD)
 - **UI**: shadcn/ui + Tailwind CSS
 
 ## Architecture Overview
 
-### Frontend: Screaming Architecture
-Code is organized by **business domains** (modules), not technical layers:
-- `src/modules/invoices/` - Everything related to invoices
-- `src/modules/_shared/` - Shared functionality
-- `src/modules/_core/` - Core interfaces
+The codebase uses a **domain-driven, feature-first** structure. Code is organized by **business domains**, not technical layers.
 
-Each module contains:
-- `domain/` - Pure business logic (no React/framework deps)
-- `presentation/` - React components and hooks
+### Folder Structure
 
-### Backend: Domain-Driven Design
-- `src/server/domain/` - Core business logic (framework-agnostic)
-- `src/server/api/` - tRPC routers (application layer)
-- `src/server/db.ts` - Prisma client (infrastructure)
+```
+src/
+├── app/                    # Next.js App Router (routes only)
+├── domains/
+│   └── invoice/            # Invoice domain (self-contained)
+│       ├── api/            # tRPC router + schemas
+│       ├── domain/         # DDD: entities, value-objects, services, repositories
+│       ├── infrastructure/ # Prisma repository implementation
+│       ├── ui/             # React components, hooks, types (view model)
+│       └── *.e2e.spec.ts   # E2E tests (colocated)
+└── shared/                 # Cross-cutting concerns
+    ├── api/                # tRPC setup, root router, trpc-client
+    ├── db/                 # Prisma client
+    ├── domain/             # Result type, errors
+    ├── lib/                # utils (cn, etc.)
+    ├── styles/             # globals.css
+    ├── test/               # Vitest setup
+    └── ui/                 # Shared components (SideNav, ThemeScript, ui primitives)
+```
+
+### Dependency Rules (Critical)
+
+- **app** imports from `domains/*` and `shared/*` only
+- **domains** import from `shared/*` only — **no cross-domain imports**
+- **shared** has **no dependencies on domains**
 
 ## Key Principles
 
@@ -40,7 +55,7 @@ Infrastructure <- Domain -> Presentation
 ### 2. Result Type Pattern
 Use `Result<T, E>` for operations that can fail:
 ```typescript
-import { Result, ok, err } from "~/server/domain/_core/result";
+import { Result, ok, err } from "~/shared/domain/result";
 
 function createInvoice(data: CreateInvoiceData): Result<Invoice, DomainError> {
   if (!isValid(data)) {
@@ -67,12 +82,12 @@ function InvoiceForm() {
 
 ### 4. Repository Pattern
 ```typescript
-// Domain interface (no Prisma types)
+// Domain interface (domains/invoice/domain/repositories/)
 export interface InvoiceRepository {
   findById(id: InvoiceId): Promise<Result<Invoice, NotFoundError>>;
 }
 
-// Infrastructure implementation (uses Prisma)
+// Infrastructure implementation (domains/invoice/infrastructure/)
 export class PrismaInvoiceRepository implements InvoiceRepository {
   async findById(id: InvoiceId): Promise<Result<Invoice, NotFoundError>> {
     // Prisma implementation
@@ -82,11 +97,15 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
 
 ## File Organization
 
-### Creating a New Feature
+### Creating a New Domain
+
+Add a new folder under `domains/{domain-name}/` with: `api/`, `domain/`, `infrastructure/`, `ui/`.
+
+### Creating a New Feature (e.g., within invoice)
 
 1. **Domain Layer First** (TDD)
    ```typescript
-   // src/server/domain/invoice/entities/invoice.entity.ts
+   // domains/invoice/domain/entities/invoice.entity.ts
    export class Invoice {
      // Business logic here
    }
@@ -94,7 +113,7 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
 
 2. **Value Objects**
    ```typescript
-   // src/server/domain/invoice/value-objects/invoice-id.vo.ts
+   // domains/invoice/domain/value-objects/invoice-id.vo.ts
    export class InvoiceId {
      // Type-safe ID
    }
@@ -102,7 +121,7 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
 
 3. **Repository Interface**
    ```typescript
-   // src/server/domain/invoice/repositories/invoice.repository.interface.ts
+   // domains/invoice/domain/repositories/invoice.repository.interface.ts
    export interface InvoiceRepository {
      // Methods
    }
@@ -110,15 +129,15 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
 
 4. **Prisma Implementation**
    ```typescript
-   // src/server/infrastructure/repositories/invoice.prisma.repository.ts
+   // domains/invoice/infrastructure/invoice.prisma.repository.ts
    export class PrismaInvoiceRepository implements InvoiceRepository {
-     // Prisma implementation
+     // Prisma implementation (import db from ~/shared/db)
    }
    ```
 
 5. **tRPC Router**
    ```typescript
-   // src/server/api/routers/invoice.ts
+   // domains/invoice/api/invoice.router.ts
    export const invoiceRouter = createTRPCRouter({
      create: publicProcedure
        .input(createInvoiceSchema)
@@ -127,17 +146,16 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
        }),
    });
    ```
+   Register in `shared/api/root.ts`.
 
-6. **Frontend Module**
+6. **UI Layer**
    ```typescript
-   // src/modules/invoices/domain/entities/invoice.ts
-   export class Invoice {
-     // Frontend domain entity
-   }
+   // domains/invoice/ui/types.ts — view model / DTO
+   export interface Invoice { ... }
 
-   // src/modules/invoices/presentation/components/InvoiceList.tsx
+   // domains/invoice/ui/components/InvoiceList.tsx
    export function InvoiceList() {
-     // React component using tRPC hooks
+     // React component using tRPC hooks (~/shared/api/trpc-client/react)
    }
    ```
 
@@ -148,33 +166,21 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
 2. **Green**: Implement minimum code to pass
 3. **Refactor**: Improve while keeping tests green
 
-### Test Structure
-```
-tests/
-├── unit/
-│   ├── server/domain/        # Domain unit tests
-│   └── modules/domain/       # Frontend domain tests
-├── integration/
-│   └── api/                  # tRPC router tests
-└── e2e/
-    └── invoices.spec.ts      # Playwright E2E tests
-```
+### Test Structure (Colocated)
+- **Unit tests**: Colocated with source (`*.test.ts`, `*.test.tsx`)
+- **E2E tests**: Colocated in domain (`domains/invoice/*.e2e.spec.ts`)
+- **Vitest setup**: `shared/test/setup.ts`
 
 ### Example Test
 ```typescript
-// tests/unit/server/domain/invoice/entities/invoice.entity.test.ts
+// domains/invoice/domain/entities/invoice.entity.test.ts
 import { describe, it, expect } from "vitest";
-import { Invoice } from "~/server/domain/invoice/entities/invoice.entity";
+import { Invoice } from "~/domains/invoice/domain/entities/invoice.entity";
 
 describe("Invoice", () => {
   it("should calculate total correctly", () => {
-    const invoice = new Invoice({
-      items: [
-        { quantity: 2, price: 10 },
-        { quantity: 3, price: 5 },
-      ],
-    });
-    expect(invoice.calculateTotal()).toBe(35);
+    const invoice = new Invoice(/* ... */);
+    expect(invoice.total).toBe(35);
   });
 });
 ```
@@ -182,25 +188,25 @@ describe("Invoice", () => {
 ## Common Tasks
 
 ### Adding a New Domain Entity
-1. Create entity class in `src/server/domain/{domain}/entities/`
-2. Add value objects if needed
-3. Write tests first (TDD)
+1. Create entity class in `domains/{domain}/domain/entities/`
+2. Add value objects if needed in `domains/{domain}/domain/value-objects/`
+3. Write tests first (TDD), colocated
 4. Implement business logic
-5. Create repository interface
-6. Implement Prisma repository
+5. Create repository interface in `domains/{domain}/domain/repositories/`
+6. Implement Prisma repository in `domains/{domain}/infrastructure/`
 
 ### Adding a New tRPC Endpoint
-1. Define Zod schema for input
-2. Create procedure in router
+1. Define Zod schema in `domains/{domain}/api/`
+2. Create procedure in `domains/{domain}/api/{domain}.router.ts`
 3. Delegate to domain service
 4. Use Result type for error handling
 5. Write integration test
 
 ### Adding a New UI Component
-1. Create component in `src/modules/{module}/presentation/components/`
-2. Use tRPC hooks for data fetching
-3. Consume domain entities (not DTOs directly)
-4. Write component tests
+1. Create component in `domains/{domain}/ui/components/`
+2. Use tRPC hooks from `~/shared/api/trpc-client/react`
+3. Consume domain types from `domains/{domain}/ui/types.ts`
+4. Write component tests, colocated
 
 ## Commit Message Guidelines
 
@@ -296,7 +302,8 @@ Before submitting code:
 - [ ] Domain layer has no framework dependencies
 - [ ] Business logic is in domain layer
 - [ ] Error handling uses Result type
-- [ ] Code follows Screaming Architecture
+- [ ] Dependency rules respected: app → domains/shared; domains → shared only; shared → nothing
+- [ ] No cross-domain imports
 - [ ] Commit message clearly indicates what it does
 - [ ] Commit message follows conventional commits format
 

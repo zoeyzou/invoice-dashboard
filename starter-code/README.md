@@ -1,35 +1,68 @@
-# Create T3 App
+# Invoice App
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+A fullstack invoice management application built with the [T3 Stack](https://create.t3.gg/): Next.js 15 (App Router), tRPC, Prisma, Tailwind CSS, and shadcn/ui.
 
-## What's next? How do I make an app with this?
+## Tech Stack
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+- [Next.js](https://nextjs.org) — React framework with App Router
+- [tRPC](https://trpc.io) — End-to-end typesafe APIs
+- [Prisma](https://prisma.io) — Database ORM
+- [Tailwind CSS](https://tailwindcss.com) — Styling
+- [shadcn/ui](https://ui.shadcn.com) — UI components
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+## Architecture
 
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
+The project uses a **domain-driven, feature-first** structure. Code is organized by business domains rather than technical layers.
 
-## Learn More
+### Folder Structure
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+```
+src/
+├── app/              # Next.js routes (pages, layouts, API route)
+├── domains/          # Business domains
+│   └── invoice/      # Invoice domain (self-contained)
+│       ├── api/      # tRPC router + schemas
+│       ├── domain/   # Entities, value objects, services, repository interfaces
+│       ├── infrastructure/  # Prisma repository implementation
+│       └── ui/       # React components, hooks, view-model types
+└── shared/           # Cross-cutting concerns
+    ├── api/          # tRPC setup, root router, client
+    ├── db/           # Prisma client
+    ├── domain/       # Result type, errors
+    ├── lib/          # Utilities
+    ├── styles/       # Global CSS
+    ├── test/         # Vitest setup
+    └── ui/           # Shared components (nav, theme, primitives)
+```
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
+### Dependency Rules
 
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
+- **app** — Imports from `domains/*` and `shared/*` only.
+- **domains** — Imports from `shared/*` only. No cross-domain imports.
+- **shared** — No dependencies on domains.
 
-## Database (PostgreSQL)
+Tests are colocated with source files (`*.test.ts`, `*.e2e.spec.ts`).
 
-This project uses PostgreSQL with Prisma. To set up the database locally (script or existing Postgres), apply the schema, and optionally seed sample data, see **[docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md)**.
+## Getting Started
 
-Quick start from `starter-code`: copy `.env.example` to `.env`, run `./start-database.sh`, then `npm run db:setup` and `npm run dev`.
+### Database (PostgreSQL)
 
-## How do I deploy this?
+This project uses PostgreSQL with Prisma. To set up the database locally, see **[docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md)**.
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information. For Docker, see also [README.Docker.md](README.Docker.md).
+Quick start from `starter-code`:
+
+1. Copy `.env.example` to `.env`
+2. Run `./start-database.sh`
+3. Run `npm run db:setup`
+4. Run `npm run dev`
+
+### Scripts
+
+- `npm run dev` — Start development server
+- `npm run build` — Build for production
+- `npm run test` — Run unit tests (Vitest)
+- `npm run test:e2e` — Run E2E tests (Playwright)
+
+## Deploy
+
+Follow deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify), and [Docker](https://create.t3.gg/en/deployment/docker). For Docker, see [README.Docker.md](README.Docker.md).
