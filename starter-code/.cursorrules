@@ -1,0 +1,245 @@
+# Invoice App - Agent Rules & Quality Gates
+
+## Architecture Principles
+
+### Screaming Architecture (Frontend)
+- Organize code by business domains/modules, not technical layers
+- Each module (`src/modules/*`) contains its own domain, infrastructure, and presentation layers
+- Domain layer must be framework-agnostic (no React imports)
+- Infrastructure layer implements domain interfaces
+- Presentation layer (React components) consumes domain entities
+
+### Domain-Driven Design (Backend)
+- Domain layer (`src/server/domain/`) contains pure business logic
+- No framework dependencies in domain layer
+- Use Result type pattern for error handling (no exceptions for business logic)
+- Repository pattern for data access abstraction
+- tRPC routers delegate to domain services
+
+### Test-Driven Development
+- Write tests before implementation (Red-Green-Refactor)
+- Domain layer: 100% test coverage
+- Use cases/tRPC routers: 100% test coverage
+- Infrastructure: >90% coverage
+- Presentation: >80% coverage (focus on business logic)
+
+## Code Quality Gates
+
+### Type Safety
+- ✅ All code must be fully typed (no `any` without justification)
+- ✅ TypeScript strict mode enabled
+- ✅ Domain entities must use value objects for primitives
+- ✅ Use Result type pattern for operations that can fail
+
+### Architecture Compliance
+- ❌ NO domain imports from infrastructure/presentation
+- ❌ NO business logic in React components or tRPC routers
+- ✅ Repository pattern used for all data access
+- ✅ Domain services must be framework-agnostic
+- ✅ tRPC routers delegate to domain services
+
+### Code Organization
+- ✅ Follow Screaming Architecture for frontend modules
+- ✅ Follow DDD layers for backend domain
+- ✅ One file per class/function (when reasonable)
+- ✅ Clear separation of concerns
+
+### Error Handling
+- ✅ Use Result type pattern for operations that can fail
+- ✅ No exceptions for business logic errors
+- ✅ Proper HTTP status codes in tRPC (via TRPCError)
+- ✅ Domain errors extend DomainError base class
+
+### Validation
+- ✅ Zod schemas for all tRPC inputs (automatic with tRPC)
+- ✅ Domain validation in entities/value objects
+- ✅ Form validation with React Hook Form + Zod (bonus feature)
+
+## File Structure Rules
+
+### Domain Layer Structure
+```
+src/server/domain/
+  ├── _core/              # Core domain utilities
+  │   ├── result.ts       # Result type pattern
+  │   └── errors.ts       # Domain error types
+  └── invoice/            # Invoice domain
+      ├── entities/       # Domain entities
+      ├── value-objects/  # Value objects
+      ├── services/       # Domain services
+      └── repositories/   # Repository interfaces
+```
+
+### Module Structure (Frontend)
+```
+src/modules/
+  ├── _core/              # Core interfaces
+  ├── _shared/            # Shared functionality
+  └── invoices/           # Invoice module
+      ├── domain/         # Frontend domain layer
+      └── presentation/   # React components & hooks
+```
+
+## Testing Requirements
+
+### Test Structure
+- Unit tests for domain logic
+- Integration tests for use cases/tRPC routers
+- E2E tests for critical user flows (Playwright)
+
+### Test Quality
+- Tests must be independent
+- Use descriptive test names
+- Test behavior, not implementation
+- Mock external dependencies
+
+## Git & Commit Standards
+
+### Commit Messages
+**CRITICAL**: Every commit message must clearly indicate what the commit does. Commit history should be readable and self-documenting.
+
+#### Format
+Follow conventional commits: `type(scope): clear description`
+
+#### Commit Types
+- `feat`: New feature
+- `fix`: Bug fix
+- `refactor`: Code refactoring (no behavior change)
+- `test`: Adding or updating tests
+- `docs`: Documentation changes
+- `chore`: Maintenance tasks (deps, config, etc.)
+- `style`: Code style changes (formatting, etc.)
+- `perf`: Performance improvements
+
+#### Scope
+Use the module/domain name:
+- `invoice` - Invoice domain/feature
+- `domain` - Domain layer changes
+- `api` - API/tRPC changes
+- `ui` - UI component changes
+- `infra` - Infrastructure changes
+- `config` - Configuration changes
+
+#### Description Rules
+- ✅ **DO**: Write clear, descriptive messages that explain WHAT and WHY
+- ✅ **DO**: Use imperative mood ("add feature" not "added feature")
+- ✅ **DO**: Keep first line under 72 characters
+- ✅ **DO**: Add body for complex changes explaining context
+- ❌ **DON'T**: Use vague messages like "update", "fix stuff", "changes"
+- ❌ **DON'T**: Reference issues/PRs without context
+- ❌ **DON'T**: Write messages that require reading the diff to understand
+
+#### Examples
+
+**✅ Good Commit Messages:**
+```
+feat(invoice): add create invoice use case with validation
+fix(domain): correct invoice ID generation to ensure uniqueness
+refactor(modules): reorganize invoice module to follow Screaming Architecture
+test(domain): add comprehensive tests for Invoice entity business logic
+docs(api): document tRPC invoice router endpoints
+chore(config): update TypeScript strict mode settings
+```
+
+**✅ Good Commit with Body:**
+```
+feat(invoice): implement invoice status filtering
+
+Add ability to filter invoices by status (draft/pending/paid).
+Implements the bonus feature requirement from the README.
+Uses tRPC query with status parameter and updates UI with filter controls.
+```
+
+**❌ Bad Commit Messages:**
+```
+fix: stuff
+update invoice
+WIP
+fix bug
+changes
+feat: invoice (too vague)
+refactor: code (doesn't explain what)
+```
+
+#### Multi-line Commits
+For complex changes, use multi-line format:
+```
+type(scope): short summary (max 72 chars)
+
+Detailed explanation of what changed and why.
+- Bullet points for multiple changes
+- Context about the problem being solved
+- Any breaking changes or migration steps
+```
+
+#### Commit History Quality
+- Each commit should be atomic (one logical change)
+- Commit history should tell a story of the project's evolution
+- Someone reading `git log` should understand what happened without reading code
+- Related changes should be grouped in the same commit
+
+### Branch Strategy
+- Feature branches from main
+- PR required for main
+- Keep commits atomic
+
+## Common Patterns
+
+### Result Type Usage
+```typescript
+// ✅ Good: Using Result type
+const result = await createInvoice(data);
+if (!result.success) {
+  return { error: result.error };
+}
+return { data: result.data };
+
+// ❌ Bad: Throwing exceptions for business logic
+try {
+  const invoice = await createInvoice(data);
+} catch (error) {
+  // Business errors should use Result type
+}
+```
+
+### Domain Service Pattern
+```typescript
+// ✅ Good: Framework-agnostic domain service
+export class InvoiceIdGenerator {
+  generate(): InvoiceId {
+    // Pure business logic, no framework deps
+  }
+}
+
+// ❌ Bad: Framework-dependent service
+export class InvoiceIdGenerator {
+  generate(): InvoiceId {
+    // Using Next.js or React APIs here
+  }
+}
+```
+
+### Repository Pattern
+```typescript
+// ✅ Good: Interface in domain, implementation in infrastructure
+export interface InvoiceRepository {
+  findById(id: InvoiceId): Promise<Result<Invoice, NotFoundError>>;
+}
+
+// Implementation in infrastructure layer
+export class PrismaInvoiceRepository implements InvoiceRepository {
+  // Uses Prisma, but domain doesn't know about it
+}
+```
+
+## Quality Checklist
+
+Before committing, ensure:
+- [ ] All tests pass
+- [ ] TypeScript compiles without errors
+- [ ] No `any` types (unless justified)
+- [ ] Domain layer has no framework dependencies
+- [ ] Business logic is in domain layer, not components/routers
+- [ ] Error handling uses Result type pattern
+- [ ] Code follows Screaming Architecture structure
+- [ ] Commit message follows conventional commits
