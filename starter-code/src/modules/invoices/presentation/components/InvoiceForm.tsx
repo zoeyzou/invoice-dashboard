@@ -24,53 +24,35 @@ import {
 import { useCreateInvoice, useUpdateInvoice } from "../hooks/use-invoices";
 import type { Invoice } from "~/modules/invoices/domain/entities/invoice";
 
-const createAddressSchema = (required: boolean) =>
-  required
-    ? z.object({
-        street: z.string().min(1, "Street address is required"),
-        city: z.string().min(1, "City is required"),
-        postCode: z.string().min(1, "Post code is required"),
-        country: z.string().min(1, "Country is required"),
-      })
-    : z.object({
-        street: z.string().optional(),
-        city: z.string().optional(),
-        postCode: z.string().optional(),
-        country: z.string().optional(),
-      });
+// Base schema with all fields optional - validation happens on submit
+const invoiceFormSchema = z.object({
+  createdAt: z.string().optional(),
+  description: z.string().optional(),
+  paymentTerms: z.number().int().nonnegative().optional(),
+  clientName: z.string().optional(),
+  clientEmail: z.string().optional(),
+  senderAddress: z.object({
+    street: z.string().optional(),
+    city: z.string().optional(),
+    postCode: z.string().optional(),
+    country: z.string().optional(),
+  }),
+  clientAddress: z.object({
+    street: z.string().optional(),
+    city: z.string().optional(),
+    postCode: z.string().optional(),
+    country: z.string().optional(),
+  }),
+  items: z.array(
+    z.object({
+      name: z.string().optional(),
+      quantity: z.number().int().nonnegative().optional(),
+      price: z.number().nonnegative().optional(),
+    })
+  ),
+});
 
-const createInvoiceItemSchema = (required: boolean) =>
-  required
-    ? z.object({
-        name: z.string().min(1, "Item name is required"),
-        quantity: z.number().int().positive("Quantity must be greater than 0"),
-        price: z.number().nonnegative("Price cannot be negative"),
-      })
-    : z.object({
-        name: z.string().optional(),
-        quantity: z.number().int().nonnegative().optional(),
-        price: z.number().nonnegative().optional(),
-      });
-
-const createInvoiceFormSchema = (isDraft: boolean) =>
-  z.object({
-    createdAt: z.string().optional(),
-    description: isDraft ? z.string().optional() : z.string().min(1, "Description is required"),
-    paymentTerms: isDraft
-      ? z.number().int().nonnegative().optional()
-      : z.number().int().positive("Payment terms must be greater than 0"),
-    clientName: isDraft ? z.string().optional() : z.string().min(1, "Client name is required"),
-    clientEmail: isDraft
-      ? z.string().email("Invalid email address").optional().or(z.literal(""))
-      : z.string().email("Invalid email address"),
-    senderAddress: createAddressSchema(!isDraft),
-    clientAddress: createAddressSchema(!isDraft),
-    items: isDraft
-      ? z.array(createInvoiceItemSchema(false)).optional()
-      : z.array(createInvoiceItemSchema(true)).min(1, "At least one item is required"),
-  });
-
-type InvoiceFormData = z.infer<ReturnType<typeof createInvoiceFormSchema>>;
+type InvoiceFormData = z.infer<typeof invoiceFormSchema>;
 
 interface InvoiceFormProps {
   invoice?: Invoice;
@@ -84,7 +66,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
   const [isDraft, setIsDraft] = useState(false);
 
   const form = useForm<InvoiceFormData>({
-    resolver: zodResolver(createInvoiceFormSchema(isDraft)),
+    resolver: zodResolver(invoiceFormSchema),
     defaultValues: invoice
       ? {
           createdAt: invoice.createdAt,
