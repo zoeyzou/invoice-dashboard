@@ -20,7 +20,10 @@ export default async function EditInvoicePage({
   return (
     <div className="space-y-6">
       <h1 className="text-4xl font-bold">Edit Invoice</h1>
-      <InvoiceForm invoice={invoice} mode="edit" />
+      <InvoiceForm
+        invoice={invoice as import("~/modules/invoices/domain/entities/invoice").Invoice}
+        mode="edit"
+      />
     </div>
   );
 }

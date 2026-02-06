@@ -433,9 +433,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
                 <div className="col-span-1 flex items-end">
                   <span className="text-sm font-semibold">
                     £
-                    {(
-                      item.quantity * item.price
-                    ).toFixed(2)}
+                    {((item.quantity ?? 0) * (item.price ?? 0)).toFixed(2)}
                   </span>
                 </div>
                 <div className="col-span-1 flex items-end">

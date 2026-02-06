@@ -1,6 +1,6 @@
 import { InvoiceDetail } from "~/modules/invoices/presentation/components/InvoiceDetail";
 
-export default function InvoiceDetailPage({
+export default async function InvoiceDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;

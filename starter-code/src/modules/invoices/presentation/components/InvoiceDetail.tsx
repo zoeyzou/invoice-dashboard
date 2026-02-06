@@ -134,7 +134,9 @@ export function InvoiceDetail({ id }: InvoiceDetailProps) {
                 Invoice Date
               </p>
               <p className="font-semibold">
-                {new Date(invoice.createdAt).toLocaleDateString()}
+                {invoice.createdAt
+                  ? new Date(invoice.createdAt).toLocaleDateString()
+                  : "N/A"}
               </p>
             </div>
             <div>
@@ -142,7 +144,9 @@ export function InvoiceDetail({ id }: InvoiceDetailProps) {
                 Payment Due
               </p>
               <p className="font-semibold">
-                {new Date(invoice.paymentDue).toLocaleDateString()}
+                {invoice.paymentDue
+                  ? new Date(invoice.paymentDue).toLocaleDateString()
+                  : "N/A"}
               </p>
             </div>
             <div>

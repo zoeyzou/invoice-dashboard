@@ -76,7 +76,10 @@ export function InvoiceList() {
       ) : (
         <div className="space-y-4">
           {invoices.map((invoice) => (
-            <InvoiceCard key={invoice.id} invoice={invoice} />
+            <InvoiceCard
+              key={invoice.id}
+              invoice={invoice as import("~/modules/invoices/domain/entities/invoice").Invoice}
+            />
           ))}
         </div>
       )}

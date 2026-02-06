@@ -87,10 +87,12 @@ export const createInvoiceSchema = z
     }
   );
 
-export const updateInvoiceSchema = createInvoiceSchema.extend({
-  id: z.string().regex(/^[A-Z]{2}\d{4}$/, "Invalid invoice ID format"),
-  status: z.enum(["draft", "pending", "paid"]).optional(),
-});
+export const updateInvoiceSchema = createInvoiceSchema.and(
+  z.object({
+    id: z.string().regex(/^[A-Z]{2}\d{4}$/, "Invalid invoice ID format"),
+    status: z.enum(["draft", "pending", "paid"]).optional(),
+  })
+);
 
 export const invoiceIdSchema = z.string().regex(/^[A-Z]{2}\d{4}$/, "Invalid invoice ID format");
 

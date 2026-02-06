@@ -102,7 +102,7 @@ export const invoiceRouter = createTRPCRouter({
     const items =
       input.items && input.items.length > 0
         ? input.items.map(
-            (item) =>
+            (item: { name?: string; quantity?: number; price?: number }) =>
               new InvoiceItem(
                 item.name || "",
                 item.quantity || 0,
@@ -187,7 +187,8 @@ export const invoiceRouter = createTRPCRouter({
     );
 
     const items = input.items.map(
-      (item) => new InvoiceItem(item.name, item.quantity, item.price)
+      (item: { name: string; quantity: number; price: number }) =>
+        new InvoiceItem(item.name, item.quantity, item.price)
     );
 
     // Determine status: if editing draft, change to pending
