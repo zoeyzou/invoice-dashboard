@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client"
+    output   = "../generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model Invoice {
+    id           String   @id
+    createdAt    DateTime
+    paymentDue   DateTime
+    description  String
+    paymentTerms Int
+    clientName    String
+    clientEmail  String
+    status       InvoiceStatus @default(DRAFT)
+    total        Decimal  @db.Decimal(10, 2)
+
+    // Sender address
+    senderStreet   String
+    senderCity      String
+    senderPostCode  String
+    senderCountry   String
+
+    // Client address
+    clientStreet   String
+    clientCity     String
+    clientPostCode String
+    clientCountry  String
+
+    items InvoiceItem[]
+
+    createdAtTimestamp DateTime @default(now())
+    updatedAtTimestamp DateTime @updatedAt
+
+    @@index([status])
+    @@index([clientEmail])
+}
+
+model InvoiceItem {
+    id        String   @id @default(cuid())
+    invoiceId String
+    invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+    name      String
+    quantity  Int
+    price     Decimal  @db.Decimal(10, 2)
+    total     Decimal  @db.Decimal(10, 2)
+
+    @@index([invoiceId])
+}
+
+enum InvoiceStatus {
+    DRAFT
+    PENDING
+    PAID
+}
