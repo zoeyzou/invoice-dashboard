@@ -112,9 +112,8 @@ export function InvoiceDetail({ id }: InvoiceDetailProps) {
         <CardContent className="p-8">
           <div className="mb-8 flex items-start justify-between">
             <div>
-              <h1 className="text-2xl font-bold">
-                <span className="text-muted-foreground">#</span>
-                {invoice.id}
+              <h1 className="text-2xl font-bold text-foreground">
+                #{invoice.id}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {invoice.description}
@@ -179,14 +178,14 @@ export function InvoiceDetail({ id }: InvoiceDetailProps) {
               <tbody>
                 {invoice.items.map((item, index) => (
                   <tr key={index} className="border-t">
-                    <td className="py-4 font-semibold">{item.name}</td>
+                    <td className="py-4 font-semibold text-foreground">{item.name}</td>
                     <td className="py-4 text-center text-muted-foreground">
                       {item.quantity}
                     </td>
                     <td className="py-4 text-right text-muted-foreground">
                       £{item.price.toFixed(2)}
                     </td>
-                    <td className="py-4 text-right font-semibold">
+                    <td className="py-4 text-right font-semibold text-foreground">
                       £{item.total.toFixed(2)}
                     </td>
                   </tr>

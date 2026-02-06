@@ -4,10 +4,11 @@ import { useLocalStoragePersistence } from "./use-local-storage";
 const INVOICES_STORAGE_KEY = "invoices_cache";
 
 /**
- * Hook to fetch all invoices
+ * Hook to fetch all invoices (no filter).
+ * Pass enabled: false when a status filter is active to avoid redundant API calls.
  */
-export function useInvoices() {
-  return api.invoice.getAll.useQuery();
+export function useInvoices(enabled = true) {
+  return api.invoice.getAll.useQuery(undefined, { enabled });
 }
 
 /**
@@ -21,10 +22,14 @@ export function useInvoice(id: string) {
 }
 
 /**
- * Hook to fetch invoices by status
+ * Hook to fetch invoices by status (triggers backend refetch with filter).
+ * Pass enabled: false when showing "Filter by status" to avoid calling the API with a filter.
  */
-export function useInvoicesByStatus(status: "draft" | "pending" | "paid") {
-  return api.invoice.getByStatus.useQuery(status);
+export function useInvoicesByStatus(
+  status: "draft" | "pending" | "paid",
+  enabled = true
+) {
+  return api.invoice.getByStatus.useQuery(status, { enabled });
 }
 
 /**
@@ -44,6 +49,9 @@ export function useCreateInvoice() {
           saveToLocalStorage(INVOICES_STORAGE_KEY, [...cached, data]);
         }
       }
+    },
+    onError: (error) => {
+      console.error("Error creating invoice:", error);
     },
   });
 }
@@ -67,6 +75,9 @@ export function useUpdateInvoice() {
           saveToLocalStorage(INVOICES_STORAGE_KEY, updated);
         }
       }
+    },
+    onError: (error) => {
+      console.error("Error updating invoice:", error);
     },
   });
 }

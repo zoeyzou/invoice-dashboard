@@ -22,10 +22,12 @@ export const postRouter = createTRPCRouter({
       return { id: "", name: input.name, createdAt: new Date() };
     }),
 
-  getLatest: protectedProcedure.query(async () => {
-    // Post model does not exist in the Prisma schema
-    return null;
-  }),
+  getLatest: protectedProcedure.query(
+    async (): Promise<{ id: string; name: string; createdAt: Date } | null> => {
+      // Post model does not exist in the Prisma schema
+      return null;
+    },
+  ),
 
   getSecretMessage: protectedProcedure.query(() => {
     return "you can now see this secret message!";

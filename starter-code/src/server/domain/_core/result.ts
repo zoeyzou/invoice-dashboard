@@ -57,7 +57,9 @@ export function unwrap<T, E>(result: Result<T, E>): T {
   if (result.success) {
     return result.data;
   }
-  throw result.error;
+  throw result.error instanceof Error
+    ? result.error
+    : new Error(String(result.error));
 }
 
 /**

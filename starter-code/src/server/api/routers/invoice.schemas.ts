@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-/**
- * Zod schemas for invoice tRPC procedures
- */
-
+// Your sub-schemas (unchanged)
 export const addressSchema = z.object({
   street: z.string().min(1, "Street address is required"),
   city: z.string().min(1, "City is required"),
@@ -17,83 +14,76 @@ export const invoiceItemSchema = z.object({
   price: z.number().nonnegative("Price cannot be negative"),
 });
 
-export const createInvoiceSchema = z
-  .object({
-    createdAt: z.string().optional(),
-    description: z.string().optional(),
-    paymentTerms: z.number().int().nonnegative().optional(),
-    clientName: z.string().optional(),
-    clientEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
-    senderAddress: z
-      .object({
-        street: z.string().optional(),
-        city: z.string().optional(),
-        postCode: z.string().optional(),
-        country: z.string().optional(),
-      })
-      .optional(),
-    clientAddress: z
-      .object({
-        street: z.string().optional(),
-        city: z.string().optional(),
-        postCode: z.string().optional(),
-        country: z.string().optional(),
-      })
-      .optional(),
-    items: z
-      .array(
-        z.object({
-          name: z.string().optional(),
-          quantity: z.number().int().nonnegative().optional(),
-          price: z.number().nonnegative().optional(),
-        })
-      )
-      .optional(),
+// Optional versions
+const optionalAddressSchema = addressSchema.partial().optional();
+const optionalItemsSchema = z.array(invoiceItemSchema.partial()).optional();
+
+// BASE (no status)
+const baseInvoiceSchema = z.object({
+  createdAt: z.string().optional(),
+  description: z.string().optional(),
+  paymentTerms: z.number().int().nonnegative().optional(),
+  clientName: z.string().optional(),
+  clientEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
+  senderAddress: optionalAddressSchema,
+  clientAddress: optionalAddressSchema,
+  items: optionalItemsSchema,
+});
+
+// === SHARED VALIDATOR (Optional - even DRYER) ===
+const validatePendingData = (data: z.infer<typeof baseInvoiceSchema> & { status: string }) => {
+  if (data.status !== "pending") return true;
+  
+  return !!(
+    data.description?.length &&
+    data.paymentTerms && data.paymentTerms > 0 &&
+    data.clientName &&
+    data.clientEmail && data.clientEmail !== "" &&
+    data.senderAddress?.street &&
+    data.clientAddress?.street &&
+    data.items?.length &&
+    data.items.every(item => !!item.name && !!item.quantity && item.quantity > 0 && !!item.price)
+  );
+};
+
+// === CREATE Schema ===
+export const createInvoiceSchema = baseInvoiceSchema
+  .extend({
     status: z.enum(["draft", "pending"]).optional().default("draft"),
   })
-  .refine(
-    (data) => {
-      // If status is pending, all fields are required
-      if (data.status === "pending") {
-        return (
-          data.description &&
-          data.description.length > 0 &&
-          data.paymentTerms &&
-          data.paymentTerms > 0 &&
-          data.clientName &&
-          data.clientName.length > 0 &&
-          data.clientEmail &&
-          data.clientEmail.length > 0 &&
-          data.senderAddress?.street &&
-          data.senderAddress?.city &&
-          data.senderAddress?.postCode &&
-          data.senderAddress?.country &&
-          data.clientAddress?.street &&
-          data.clientAddress?.city &&
-          data.clientAddress?.postCode &&
-          data.clientAddress?.country &&
-          data.items &&
-          data.items.length > 0 &&
-          data.items.every(
-            (item) => item.name && item.quantity && item.quantity > 0 && item.price !== undefined
-          )
-        );
-      }
-      // Drafts can have empty fields
-      return true;
-    },
-    {
-      message: "All fields are required when creating a pending invoice",
+  .superRefine((data, ctx) => {
+    if (!validatePendingData(data)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "All fields are required when creating a pending invoice",
+      });
     }
-  );
+  });
 
-export const updateInvoiceSchema = createInvoiceSchema.and(
-  z.object({
-    id: z.string().regex(/^[A-Z]{2}\d{4}$/, "Invalid invoice ID format"),
-    status: z.enum(["draft", "pending", "paid"]).optional(),
+// === UPDATE Schema ===
+export const updateInvoiceSchema = baseInvoiceSchema
+  .extend({
+    id: z.string(),
+    status: z.enum(["draft", "pending", "paid"]).optional().default("draft"),
   })
-);
+  .superRefine((data, ctx) => {
+    if (!validatePendingData(data)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "All fields are required when setting status to pending",
+      });
+    }
+  });
 
+
+
+// Usage in superRefine:
+// .superRefine((data, ctx) => {
+//   if (!validatePendingData(data)) {
+//     ctx.addIssue({ code: "custom", message: "Complete all fields for pending invoice" });
+//   }
+// });
+
+// Utilities
 export const invoiceIdSchema = z.string().regex(/^[A-Z]{2}\d{4}$/, "Invalid invoice ID format");
-
 export const invoiceStatusSchema = z.enum(["draft", "pending", "paid"]);

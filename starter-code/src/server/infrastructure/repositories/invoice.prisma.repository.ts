@@ -119,18 +119,21 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
       total: Prisma.Decimal;
     }>;
   }): Invoice {
+    const emptyFallback = (s: string | null | undefined) =>
+      s?.trim() ? s.trim() : "—";
+
     const senderAddress = new Address(
-      invoiceData.senderStreet,
-      invoiceData.senderCity,
-      invoiceData.senderPostCode,
-      invoiceData.senderCountry
+      emptyFallback(invoiceData.senderStreet),
+      emptyFallback(invoiceData.senderCity),
+      emptyFallback(invoiceData.senderPostCode),
+      emptyFallback(invoiceData.senderCountry)
     );
 
     const clientAddress = new Address(
-      invoiceData.clientStreet,
-      invoiceData.clientCity,
-      invoiceData.clientPostCode,
-      invoiceData.clientCountry
+      emptyFallback(invoiceData.clientStreet),
+      emptyFallback(invoiceData.clientCity),
+      emptyFallback(invoiceData.clientPostCode),
+      emptyFallback(invoiceData.clientCountry)
     );
 
     const items = invoiceData.items.map(

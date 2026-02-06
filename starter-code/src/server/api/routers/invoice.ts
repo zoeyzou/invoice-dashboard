@@ -18,6 +18,33 @@ import {
 const repository = new PrismaInvoiceRepository();
 const idGenerator = new InvoiceIdGeneratorService(repository);
 
+const DB_UNAVAILABLE_MESSAGE =
+  "Database is not available. Start PostgreSQL (e.g. run ./start-database.sh in starter-code) and set DATABASE_URL in .env.";
+
+function isDatabaseUnavailableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    message.includes("denied access") ||
+    message.includes("(not available)") ||
+    message.includes("Connection refused") ||
+    message.includes("ECONNREFUSED") ||
+    message.includes("Can't reach database")
+  );
+}
+
+function wrapDbCall<T>(fn: () => Promise<T>): Promise<T> {
+  return fn().catch((error) => {
+    if (isDatabaseUnavailableError(error)) {
+      throw new TRPCError({
+        code: "SERVICE_UNAVAILABLE",
+        message: DB_UNAVAILABLE_MESSAGE,
+        cause: error,
+      });
+    }
+    throw error;
+  });
+}
+
 /**
  * Invoice tRPC router
  * Handles all invoice-related API operations
@@ -27,7 +54,7 @@ export const invoiceRouter = createTRPCRouter({
    * Get all invoices
    */
   getAll: publicProcedure.query(async () => {
-    const result = await repository.findAll();
+    const result = await wrapDbCall(() => repository.findAll());
     if (!result.success) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
@@ -44,7 +71,7 @@ export const invoiceRouter = createTRPCRouter({
     .input(invoiceIdSchema)
     .query(async ({ input }) => {
       const id = InvoiceId.create(input);
-      const result = await repository.findById(id);
+      const result = await wrapDbCall(() => repository.findById(id));
 
       if (!result.success) {
         throw new TRPCError({
@@ -62,7 +89,7 @@ export const invoiceRouter = createTRPCRouter({
   getByStatus: publicProcedure
     .input(invoiceStatusSchema)
     .query(async ({ input }) => {
-      const result = await repository.findByStatus(input);
+      const result = await wrapDbCall(() => repository.findByStatus(input));
       if (!result.success) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
@@ -83,30 +110,30 @@ export const invoiceRouter = createTRPCRouter({
     const status = input.status ?? "draft";
 
     // For drafts, provide defaults for empty fields
-    const description = input.description || "";
-    const paymentTerms = input.paymentTerms || 30;
-    const clientName = input.clientName || "";
-    const clientEmail = input.clientEmail || "";
+    const description = input.description ?? "";
+    const paymentTerms = input.paymentTerms ?? 30;
+    const clientName = input.clientName ?? "";
+    const clientEmail = input.clientEmail ?? "";
     const senderAddress = new Address(
-      input.senderAddress?.street || "",
-      input.senderAddress?.city || "",
-      input.senderAddress?.postCode || "",
-      input.senderAddress?.country || ""
+      input.senderAddress?.street ?? "",
+      input.senderAddress?.city ?? "",
+      input.senderAddress?.postCode ?? "",
+      input.senderAddress?.country ?? ""
     );
     const clientAddress = new Address(
-      input.clientAddress?.street || "",
-      input.clientAddress?.city || "",
-      input.clientAddress?.postCode || "",
-      input.clientAddress?.country || ""
+      input.clientAddress?.street ?? "",
+      input.clientAddress?.city ?? "",
+      input.clientAddress?.postCode ?? "",
+      input.clientAddress?.country ?? ""
     );
     const items =
       input.items && input.items.length > 0
         ? input.items.map(
             (item: { name?: string; quantity?: number; price?: number }) =>
               new InvoiceItem(
-                item.name || "",
-                item.quantity || 0,
-                item.price || 0
+                item.name ?? "",
+                item.quantity ?? 0,
+                item.price ?? 0
               )
           )
         : [new InvoiceItem("", 0, 0)];
@@ -168,28 +195,33 @@ export const invoiceRouter = createTRPCRouter({
       : existingInvoice.createdAt;
     const paymentDue = InvoiceCalculatorService.calculatePaymentDue(
       createdAt,
-      input.paymentTerms
+      input.paymentTerms ?? existingInvoice.paymentTerms
     );
 
-    // Create value objects
+    // Create value objects (fall back to existing invoice when input is partial)
     const senderAddress = new Address(
-      input.senderAddress.street,
-      input.senderAddress.city,
-      input.senderAddress.postCode,
-      input.senderAddress.country
+      input.senderAddress?.street ?? existingInvoice.senderAddress.street,
+      input.senderAddress?.city ?? existingInvoice.senderAddress.city,
+      input.senderAddress?.postCode ?? existingInvoice.senderAddress.postCode,
+      input.senderAddress?.country ?? existingInvoice.senderAddress.country
     );
 
     const clientAddress = new Address(
-      input.clientAddress.street,
-      input.clientAddress.city,
-      input.clientAddress.postCode,
-      input.clientAddress.country
+      input.clientAddress?.street ?? existingInvoice.clientAddress.street,
+      input.clientAddress?.city ?? existingInvoice.clientAddress.city,
+      input.clientAddress?.postCode ?? existingInvoice.clientAddress.postCode,
+      input.clientAddress?.country ?? existingInvoice.clientAddress.country
     );
 
-    const items = input.items.map(
-      (item: { name: string; quantity: number; price: number }) =>
-        new InvoiceItem(item.name, item.quantity, item.price)
-    );
+    const items = input.items
+      ? input.items.map((item) =>
+          new InvoiceItem(
+            item.name ?? "",
+            item.quantity ?? 0,
+            item.price ?? 0
+          )
+        )
+      : [...existingInvoice.items];
 
     // Determine status: if editing draft, change to pending
     let status = input.status ?? existingInvoice.status;
@@ -197,15 +229,20 @@ export const invoiceRouter = createTRPCRouter({
       status = "pending";
     }
 
+    const paymentTerms = input.paymentTerms ?? existingInvoice.paymentTerms;
+    const description = input.description ?? existingInvoice.description;
+    const clientName = input.clientName ?? existingInvoice.clientName;
+    const clientEmail = input.clientEmail ?? existingInvoice.clientEmail;
+
     // Create updated invoice entity
     const updatedInvoice = new Invoice(
       id,
       createdAt,
       paymentDue,
-      input.description,
-      input.paymentTerms,
-      input.clientName,
-      input.clientEmail,
+      description,
+      paymentTerms,
+      clientName,
+      clientEmail,
       status,
       senderAddress,
       clientAddress,

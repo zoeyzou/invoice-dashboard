@@ -22,9 +22,8 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
       <div className="group rounded-lg border bg-card p-6 transition-colors hover:border-primary">
         <div className="flex items-center justify-between">
           <div className="flex flex-col gap-1">
-            <span className="font-semibold text-muted-foreground">
-              <span className="text-foreground">#</span>
-              {invoice.id}
+            <span className="font-semibold text-foreground">
+              #{invoice.id}
             </span>
             <span className="text-sm text-muted-foreground">
               {invoice.clientName}
@@ -32,7 +31,7 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
           </div>
           <div className="flex items-center gap-4">
             <div className="flex flex-col items-end gap-1">
-              <span className="font-semibold">
+              <span className="font-semibold text-foreground">
                 £{invoice.total.toFixed(2)}
               </span>
               <span className="text-sm text-muted-foreground">

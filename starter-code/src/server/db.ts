@@ -3,8 +3,19 @@ import { PrismaClient } from "~generated/prisma";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const createPrismaClient = () => {
+  const url = env.DATABASE_URL;
+  if (!url?.trim()) {
+    throw new Error(
+      "DATABASE_URL is missing. Add it to starter-code/.env and restart the dev server. See docs/DATABASE_SETUP.md"
+    );
+  }
+  if (!url.startsWith("postgresql://") && !url.startsWith("postgres://")) {
+    throw new Error(
+      "DATABASE_URL must be a PostgreSQL URL (postgresql://user:password@host:port/database). Check starter-code/.env"
+    );
+  }
   const adapter = new PrismaPg({
-    connectionString: env.DATABASE_URL,
+    connectionString: url,
   });
 
   return new PrismaClient({

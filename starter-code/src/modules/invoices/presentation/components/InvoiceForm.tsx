@@ -30,7 +30,7 @@ const invoiceFormSchema = z.object({
   description: z.string().optional(),
   paymentTerms: z.number().int().nonnegative().optional(),
   clientName: z.string().optional(),
-  clientEmail: z.string().optional(),
+  clientEmail: z.string().email("Invalid email address").optional().or(z.literal("")),
   senderAddress: z.object({
     street: z.string().optional(),
     city: z.string().optional(),
@@ -64,6 +64,8 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
   const createInvoice = useCreateInvoice();
   const updateInvoice = useUpdateInvoice();
   const [isDraft, setIsDraft] = useState(false);
+
+  const apiError = createInvoice.error ?? updateInvoice.error;
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceFormSchema),
@@ -106,28 +108,28 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
       const submitData = isDraft
         ? {
             ...data,
-            description: data.description || "",
-            paymentTerms: data.paymentTerms || 30,
-            clientName: data.clientName || "",
-            clientEmail: data.clientEmail || "",
+            description: data.description ?? "",
+            paymentTerms: data.paymentTerms ?? 30,
+            clientName: data.clientName ?? "",
+            clientEmail: data.clientEmail ?? "",
             senderAddress: {
-              street: data.senderAddress?.street || "",
-              city: data.senderAddress?.city || "",
-              postCode: data.senderAddress?.postCode || "",
-              country: data.senderAddress?.country || "",
+              street: data.senderAddress?.street ?? "",
+              city: data.senderAddress?.city ?? "",
+              postCode: data.senderAddress?.postCode ?? "",
+              country: data.senderAddress?.country ?? "",
             },
             clientAddress: {
-              street: data.clientAddress?.street || "",
-              city: data.clientAddress?.city || "",
-              postCode: data.clientAddress?.postCode || "",
-              country: data.clientAddress?.country || "",
+              street: data.clientAddress?.street ?? "",
+              city: data.clientAddress?.city ?? "",
+              postCode: data.clientAddress?.postCode ?? "",
+              country: data.clientAddress?.country ?? "",
             },
             items:
               data.items && data.items.length > 0
                 ? data.items.map((item) => ({
-                    name: item.name || "",
-                    quantity: item.quantity || 0,
-                    price: item.price || 0,
+                    name: item.name ?? "",
+                    quantity: item.quantity ?? 0,
+                    price: item.price ?? 0,
                   }))
                 : [{ name: "", quantity: 0, price: 0 }],
           }
@@ -142,7 +144,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
         await updateInvoice.mutateAsync({
           id: invoice.id,
           ...submitData,
-          status: invoice.status === "draft" ? "pending" : invoice.status,
+          status: invoice.status === "draft" ? "pending" : undefined,
         });
       }
       router.push("/invoices");
@@ -236,7 +238,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
               name="clientName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Client's Name</FormLabel>
+                  <FormLabel>Client Name</FormLabel>
                   <FormControl>
                     <Input {...field} />
                   </FormControl>
@@ -249,7 +251,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
               name="clientEmail"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Client's Email</FormLabel>
+                  <FormLabel>Client Email</FormLabel>
                   <FormControl>
                     <Input type="email" {...field} />
                   </FormControl>
@@ -454,6 +456,15 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
           </div>
         </section>
 
+        {/* Show Error */}
+        {
+          (apiError) && 
+          <div className="flex justify-end gap-2 border-t pt-6">
+            <p className="text-sm text-destructive">{apiError.message ?? "An error occurred"}</p>
+          </div>
+        }
+
+
         {/* Actions */}
         <div className="flex justify-end gap-2 border-t pt-6">
           {mode === "create" ? (
@@ -463,7 +474,7 @@ export function InvoiceForm({ invoice, mode = "create" }: InvoiceFormProps) {
                 variant="outline"
                 onClick={() => {
                   setIsDraft(true);
-                  form.handleSubmit(onSubmit)();
+                  void form.handleSubmit(onSubmit)();
                 }}
               >
                 Save as Draft

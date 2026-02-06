@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Button } from "~/modules/_shared/presentation/components/ui";
 import { Card, CardContent } from "~/modules/_shared/presentation/components/ui";
 
@@ -21,9 +22,7 @@ export function EmptyState() {
           and get started
         </p>
         <Button asChild>
-          <a href="/invoices/new">
-            New Invoice
-          </a>
+          <Link href="/invoices/new">New Invoice</Link>
         </Button>
       </CardContent>
     </Card>
