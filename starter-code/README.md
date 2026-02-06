@@ -24,6 +24,12 @@ To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the fo
 
 You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
 
+## Database (PostgreSQL)
+
+This project uses PostgreSQL with Prisma. To set up the database locally (script or existing Postgres), apply the schema, and optionally seed sample data, see **[docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md)**.
+
+Quick start from `starter-code`: copy `.env.example` to `.env`, run `./start-database.sh`, then `npm run db:setup` and `npm run dev`.
+
 ## How do I deploy this?
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information. For Docker, see also [README.Docker.md](README.Docker.md).

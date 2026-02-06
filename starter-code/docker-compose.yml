@@ -15,6 +15,9 @@ services:
       - .env
     environment:
       NODE_ENV: production
+      # From inside the container, use host.docker.internal to reach Postgres on the host (e.g. ./start-database.sh).
+      # Overrides DATABASE_URL from .env so the app can connect. Set DOCKER_DATABASE_URL in .env if your URL differs.
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://postgres:password@host.docker.internal:5432/invoice-app}
     # Host 3000 to avoid conflict with Postgres on 5432 (e.g. from start-database.sh)
     ports:
       - 3000:5432
