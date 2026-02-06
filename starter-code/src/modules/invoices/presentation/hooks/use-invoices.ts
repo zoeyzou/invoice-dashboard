@@ -1,4 +1,7 @@
 import { api } from "~/trpc/react";
+import { useLocalStoragePersistence } from "./use-local-storage";
+
+const INVOICES_STORAGE_KEY = "invoices_cache";
 
 /**
  * Hook to fetch all invoices
@@ -30,7 +33,7 @@ export function useCreateInvoice() {
 
   return api.invoice.create.useMutation({
     onSuccess: (data) => {
-      utils.invoice.getAll.invalidate();
+      void utils.invoice.getAll.invalidate();
       if (isClient) {
         // Update localStorage with new invoice
         const cached = utils.invoice.getAll.getData();
@@ -51,8 +54,8 @@ export function useUpdateInvoice() {
 
   return api.invoice.update.useMutation({
     onSuccess: (data) => {
-      utils.invoice.getAll.invalidate();
-      utils.invoice.getById.invalidate();
+      void utils.invoice.getAll.invalidate();
+      void utils.invoice.getById.invalidate();
       if (isClient) {
         // Update localStorage with updated invoice
         const cached = utils.invoice.getAll.getData();
@@ -74,7 +77,7 @@ export function useDeleteInvoice() {
 
   return api.invoice.delete.useMutation({
     onSuccess: (_, variables) => {
-      utils.invoice.getAll.invalidate();
+      void utils.invoice.getAll.invalidate();
       if (isClient) {
         // Remove from localStorage
         const cached = utils.invoice.getAll.getData();
@@ -96,8 +99,8 @@ export function useMarkAsPaid() {
 
   return api.invoice.markAsPaid.useMutation({
     onSuccess: (data) => {
-      utils.invoice.getAll.invalidate();
-      utils.invoice.getById.invalidate();
+      void utils.invoice.getAll.invalidate();
+      void utils.invoice.getById.invalidate();
       if (isClient) {
         // Update localStorage with paid invoice
         const cached = utils.invoice.getAll.getData();
